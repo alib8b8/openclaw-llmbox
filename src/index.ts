@@ -5,10 +5,10 @@
  * Agents can list available workflows and execute them as part of their conversations.
  */
 
-import type { Plugin } from 'openclaw/plugin-sdk';
+import type { Plugin } from './types/plugin.js';
 import { listWorkflows } from './tools/list_workflows.js';
 import { runWorkflow } from './tools/run_workflow.js';
-import type { LlmBoxConfig } from './tools/types.js';
+import { describeWorkflow } from './tools/describe_workflow.js';
 
 const plugin: Plugin = {
   name: 'openclaw-llmbox',
@@ -50,8 +50,8 @@ const plugin: Plugin = {
         },
         required: ['workflow_file'],
       },
-      execute: async ({ workflow_file, input = '' }) => {
-        return await runWorkflow(workflow_file, input);
+      execute: async (args: { workflow_file: string; input?: string }) => {
+        return await runWorkflow(args.workflow_file, args.input || '');
       },
     },
     {
@@ -69,13 +69,12 @@ const plugin: Plugin = {
         },
         required: ['workflow_file'],
       },
-      execute: async ({ workflow_file }) => {
-        return await describeWorkflow(workflow_file);
+      execute: async (args) => {
+        return await describeWorkflow(args.workflow_file);
       },
     },
   ],
 
-  // Register configuration validation
   configSchema: {
     type: 'object',
     properties: {
@@ -96,17 +95,3 @@ const plugin: Plugin = {
 };
 
 export default plugin;
-
-/**
- * Get detailed information about a specific workflow
- */
-async function describeWorkflow(
-  workflow_file: string
-): Promise<{ description: string; steps: Array<{ node: string; params: Record<string, string> }> }> {
-  // This would read the YAML file and extract metadata
-  // For now, return a placeholder - actual implementation would parse the YAML
-  return {
-    description: `Description of workflow: ${workflow_file}`,
-    steps: [],
-  };
-}

@@ -43,7 +43,10 @@
     "url": "https://github.com/alib8b8/openclaw-llmbox.git"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.0",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0"
   }
 }

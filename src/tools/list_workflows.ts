@@ -6,7 +6,7 @@
  */
 
 import { readdir, stat } from 'fs/promises';
-import { join, basename } from 'path';
+import { join, basename, extname } from 'path';
 import type { ListWorkflowsResult, Workflow } from './types.js';
 
 /**
@@ -35,17 +35,16 @@ export async function listWorkflowsInDirectory(
     const workflows: Workflow[] = await Promise.all(
       yamlFiles.map(async (file) => {
         const filePath = join(directory, file);
-        const stats = await stat(filePath);
         
         // Extract workflow name from filename
         // e.g., "kimi_summary.yaml" -> "kimi_summary"
-        const name = basename(file, path.extname(file));
+        const name = basename(file, extname(file));
         
         return {
           name,
-          description: `Workflow: ${name}`, // Actual description would come from YAML parsing
+          description: `Workflow: ${name}`,
           file,
-          steps: 0, // Would be parsed from YAML
+          steps: 0,
         };
       })
     );
@@ -63,13 +62,3 @@ export async function listWorkflowsInDirectory(
     };
   }
 }
-
-/**
- * Check if a path is a directory
- */
-function isDirectory(path: string): boolean {
-  return path.extname(path) === '';
-}
-
-// Import path for type checking
-import path from 'path';
