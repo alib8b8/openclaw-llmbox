@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (patch, minor, major, or exact v1.2.3)'
+        required: true
+        default: 'patch'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Get current version
+        id: version
+        run: |
+          CURRENT_VERSION=$(cat package.json | grep '"version"' | sed 's/.*"version": "\(.*\)".*/\1/')
+          echo "current=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create Release PR
+        id: release-pr
+        run: |
+          VERSION=${{ github.event.inputs.version }}
+          CURRENT=${{ steps.version.outputs.current }}
+
+          # Calculate new version
+          if [ "$VERSION" == "patch" ]; then
+            NEW_VERSION=$(echo $CURRENT | awk -F. '{print $1"."$2"."$3+1}')
+          elif [ "$VERSION" == "minor" ]; then
+            NEW_VERSION=$(echo $CURRENT | awk -F. '{print $1"."$2+1".0"}')
+          elif [ "$VERSION" == "major" ]; then
+            NEW_VERSION=$(echo $CURRENT | awk -F. '{print $1+1".0.0"}')
+          else
+            NEW_VERSION=${VERSION#v}
+          fi
+
+          echo "new=$NEW_VERSION" >> $GITHUB_OUTPUT
+
+          # Create release branch
+          git checkout -b release/$NEW_VERSION
+
+          # Update version in package.json
+          npm version $NEW_VERSION --no-git-tag-version
+
+          # Commit
+          git add package.json package-lock.json
+          git commit -m "release: $NEW_VERSION"
+
+          # Push
+          git push origin release/$NEW_VERSION
+
+          # Create PR
+          gh pr create --title "Release v$NEW_VERSION" --body "Release v$NEW_VERSION" --base main --head release/$NEW_VERSION
+
+      - name: Create Tag
+        if: github.event.inputs.version == ''
+        run: |
+          VERSION=${{ steps.release-pr.outputs.new }}
+          git tag v$VERSION
+          git push origin v$VERSION

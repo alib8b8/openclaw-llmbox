@@ -1,0 +1,86 @@
+name: Submit to awesome-openclaw-skills
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  submit-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fork repository
+        uses: actions/checkout@v4
+        with:
+          repository: VoltAgent/awesome-openclaw-skills
+          token: ${{ secrets.GH_TOKEN }}
+          path: awesome-openclaw-skills
+          ref: main
+
+      - name: Create branch
+        run: |
+          cd awesome-openclaw-skills
+          git checkout -b add-openclaw-llmbox
+
+      - name: Add llm-box entry
+        run: |
+          cd awesome-openclaw-skills
+          # Find the right place to add - after llmbox or in alphabetical order
+          # Add after the L section or in appropriate alphabetical position
+          if grep -q "## llmbox" README.md; then
+            # Add as sub-item under llmbox
+            sed -i '/## llmbox/,/^- \[/a - [openclaw-llmbox](https://clawhub.ai/alib8b8/openclaw-llmbox) - Invoke llm-box workflows as tools in OpenClaw conversations.' README.md
+          else
+            # Find alphabetical position (after K, before M)
+            # Insert before first M-entry that comes after K entries
+            sed -i '/^- \[M.*\]/i - [openclaw-llmbox](https://clawhub.ai/alib8b8/openclaw-llmbox) - Invoke llm-box workflows as tools in OpenClaw conversations.' README.md
+          fi
+
+      - name: Commit and push
+        run: |
+          cd awesome-openclaw-skills
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Add openclaw-llmbox plugin"
+          git push origin add-openclaw-llmbox
+
+      - name: Create PR
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          cd awesome-openclaw-skills
+          gh pr create \
+            --title "Add openclaw-llmbox plugin" \
+            --body "## Description
+
+Adding openclaw-llmbox - a plugin that integrates llm-box workflows into OpenClaw.
+
+## Summary of Changes
+
+- Added openclaw-llmbox entry to the Plugins section
+
+## Why it belongs here
+
+- **Workflow Integration** - OpenClaw agents can invoke llm-box workflows as callable tools during conversations
+- **20+ LLM Providers** - Supports DeepSeek, Qwen, GLM, Mistral, Kimi, Ollama, and more
+- **YAML-driven Pipelines** - Deterministic, reproducible multi-step workflows
+- **MIT Licensed** - Fully open source
+
+## Plugin Features
+
+1. **llmbox_list_workflows** - List all available llm-box workflow files
+2. **llmbox_run_workflow** - Execute a workflow by filename
+3. **llmbox_describe_workflow** - Get detailed info about a specific workflow
+
+## Installation
+
+\`\`\`bash
+openclaw plugins install alib8b8/openclaw-llmbox
+\`\`\`
+
+Published on ClawHub: https://clawhub.ai/alib8b8/openclaw-llmbox" \
+            --base main \
+            --head add-openclaw-llmbox

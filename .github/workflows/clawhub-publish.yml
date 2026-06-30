@@ -1,0 +1,40 @@
+name: Publish to ClawHub
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ClawHub CLI
+        run: npm install -g clawhub
+
+      - name: Login to ClawHub
+        run: clawhub login --token ${{ secrets.CLAWHUB_TOKEN }}
+        env:
+          CLAWHUB_DISABLE_TELEMETRY: '1'
+
+      - name: Publish to ClawHub
+        run: clawhub package publish alib8b8/openclaw-llmbox --dry-run
+        id: dry-run
+
+      - name: Publish to ClawHub (live)
+        if: steps.dry-run.outcome == 'success'
+        run: clawhub package publish alib8b8/openclaw-llmbox
+        env:
+          CLAWHUB_DISABLE_TELEMETRY: '1'
